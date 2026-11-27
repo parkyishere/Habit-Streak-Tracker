@@ -3,9 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="A focused, tactile daily habit streak tracker built on clean engineering principles, permanent records, and transparent mathematical scoring.">
   <title>Habit Streak Tracker | Track Daily Habits & Maintain Streaks</title>
   <link rel="stylesheet" href="/css/style.css">
   <link rel="stylesheet" href="/css/index.css">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
 </head>
 <body>
   <div id="app-navbar"></div>
@@ -38,13 +40,13 @@
           <!-- Column Headers -->
           <div class="sheet-day-header" role="row">
             <span class="sheet-header-label">Habit</span>
-            <span class="sheet-day-col">Mon</span>
-            <span class="sheet-day-col">Tue</span>
-            <span class="sheet-day-col">Wed</span>
-            <span class="sheet-day-col">Thu</span>
-            <span class="sheet-day-col">Fri</span>
-            <span class="sheet-day-col">Sat</span>
-            <span class="sheet-day-col">Sun</span>
+            <span role="columnheader">M</span>
+            <span role="columnheader">T</span>
+            <span role="columnheader">W</span>
+            <span role="columnheader">T</span>
+            <span role="columnheader">F</span>
+            <span role="columnheader">S</span>
+            <span role="columnheader">S</span>
           </div>
 
           <!-- Habit Row 1 -->
@@ -54,8 +56,8 @@
             <button type="button" class="grid-cell active" aria-label="Read 20 Pages Tuesday checked" role="gridcell" aria-pressed="true">X</button>
             <button type="button" class="grid-cell active" aria-label="Read 20 Pages Wednesday checked" role="gridcell" aria-pressed="true">X</button>
             <button type="button" class="grid-cell active" aria-label="Read 20 Pages Thursday checked" role="gridcell" aria-pressed="true">X</button>
-            <button type="button" class="grid-cell" aria-label="Read 20 Pages Friday unchecked" role="gridcell" aria-pressed="false">X</button>
-            <button type="button" class="grid-cell active" aria-label="Read 20 Pages Saturday checked" role="gridcell" aria-pressed="true">X</button>
+            <button type="button" class="grid-cell active" aria-label="Read 20 Pages Friday checked" role="gridcell" aria-pressed="true">X</button>
+            <button type="button" class="grid-cell" aria-label="Read 20 Pages Saturday unchecked" role="gridcell" aria-pressed="false">X</button>
             <button type="button" class="grid-cell" aria-label="Read 20 Pages Sunday unchecked" role="gridcell" aria-pressed="false">X</button>
           </div>
 
@@ -63,8 +65,8 @@
           <div class="sheet-row" role="row">
             <span class="habit-name" title="Code 1 Hour">Code 1 Hour</span>
             <button type="button" class="grid-cell active" aria-label="Code 1 Hour Monday checked" role="gridcell" aria-pressed="true">X</button>
-            <button type="button" class="grid-cell active" aria-label="Code 1 Hour Tuesday checked" role="gridcell" aria-pressed="true">X</button>
-            <button type="button" class="grid-cell" aria-label="Code 1 Hour Wednesday unchecked" role="gridcell" aria-pressed="false">X</button>
+            <button type="button" class="grid-cell" aria-label="Code 1 Hour Tuesday unchecked" role="gridcell" aria-pressed="false">X</button>
+            <button type="button" class="grid-cell active" aria-label="Code 1 Hour Wednesday checked" role="gridcell" aria-pressed="true">X</button>
             <button type="button" class="grid-cell active" aria-label="Code 1 Hour Thursday checked" role="gridcell" aria-pressed="true">X</button>
             <button type="button" class="grid-cell active" aria-label="Code 1 Hour Friday checked" role="gridcell" aria-pressed="true">X</button>
             <button type="button" class="grid-cell" aria-label="Code 1 Hour Saturday unchecked" role="gridcell" aria-pressed="false">X</button>
