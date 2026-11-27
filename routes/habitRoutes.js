@@ -11,6 +11,7 @@ router.get('/', habitController.getHabits);
 router.post('/', habitController.createHabit);
 router.post('/validate-core', habitController.validateWithJavaCore);
 router.put('/:habitId', habitController.updateHabit);
+router.put('/:habitId/reminder', habitController.updateReminder);
 router.delete('/:habitId', habitController.deleteHabit);
 
 // History & check-in routes

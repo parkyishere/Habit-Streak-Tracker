@@ -1,7 +1,7 @@
 const { Pool, types } = require('pg');
+const bcrypt = require('bcryptjs');
 require('dotenv').config();
 
-// Ensure PostgreSQL DATE (type 1082) returns raw 'YYYY-MM-DD' string directly without UTC conversion
 types.setTypeParser(1082, (val) => val);
 
 const isProduction = process.env.RENDER === 'true';
@@ -15,10 +15,12 @@ const initDatabase = async () => {
     await pool.query(`
       CREATE TABLE IF NOT EXISTS users (
         id SERIAL PRIMARY KEY,
-        username VARCHAR(255) UNIQUE NOT NULL,
+        username VARCHAR(100) UNIQUE NOT NULL,
         email VARCHAR(255) UNIQUE NOT NULL,
         password_hash TEXT NOT NULL,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        role VARCHAR(20) DEFAULT 'standard_user',
+        status VARCHAR(20) DEFAULT 'active',
+        created_at TIMESTAMPTZ DEFAULT NOW()
       );
 
       CREATE TABLE IF NOT EXISTS categories (
@@ -41,8 +43,9 @@ const initDatabase = async () => {
         target_per_day INT DEFAULT 1,
         unit VARCHAR(50) DEFAULT '',
         score NUMERIC(5, 2) DEFAULT 0.0,
+        reminder_time VARCHAR(5),
         is_archived BOOLEAN DEFAULT FALSE,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        created_at TIMESTAMPTZ DEFAULT NOW()
       );
 
       CREATE TABLE IF NOT EXISTS check_ins (
@@ -52,7 +55,7 @@ const initDatabase = async () => {
         notes TEXT,
         count INT DEFAULT 1,
         status BOOLEAN DEFAULT TRUE,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        created_at TIMESTAMPTZ DEFAULT NOW(),
         UNIQUE(habit_id, check_in_date)
       );
 
@@ -74,11 +77,19 @@ const initDatabase = async () => {
         description TEXT,
         due_date DATE,
         completed BOOLEAN DEFAULT FALSE,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        created_at TIMESTAMPTZ DEFAULT NOW()
+      );
+
+      CREATE TABLE IF NOT EXISTS audit_logs (
+        log_id SERIAL PRIMARY KEY,
+        admin_username VARCHAR(50),
+        action VARCHAR(100),
+        target_user_id INT,
+        target_info TEXT,
+        created_at TIMESTAMP DEFAULT NOW()
       );
     `);
 
-    // Ensure frequency, score, quantifiable, and category/tag columns exist for older schema instances
     await pool.query(`
       ALTER TABLE habits ADD COLUMN IF NOT EXISTS frequency VARCHAR(50) DEFAULT 'daily';
       ALTER TABLE habits ADD COLUMN IF NOT EXISTS frequency_type VARCHAR(50) DEFAULT 'daily';
@@ -88,15 +99,20 @@ const initDatabase = async () => {
       ALTER TABLE habits ADD COLUMN IF NOT EXISTS unit VARCHAR(50) DEFAULT '';
       ALTER TABLE habits ADD COLUMN IF NOT EXISTS tag VARCHAR(50) DEFAULT '';
       ALTER TABLE habits ADD COLUMN IF NOT EXISTS color_hex VARCHAR(7) DEFAULT '';
+      ALTER TABLE habits ADD COLUMN IF NOT EXISTS reminder_time VARCHAR(5);
       ALTER TABLE streaks ADD COLUMN IF NOT EXISTS score NUMERIC(5, 2) DEFAULT 0.0;
       ALTER TABLE check_ins ADD COLUMN IF NOT EXISTS count INT DEFAULT 1;
       ALTER TABLE todos ADD COLUMN IF NOT EXISTS description TEXT;
       ALTER TABLE todos ADD COLUMN IF NOT EXISTS due_date DATE;
       ALTER TABLE todos ADD COLUMN IF NOT EXISTS completed BOOLEAN DEFAULT FALSE;
-      ALTER TABLE todos ADD COLUMN IF NOT EXISTS created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
+      ALTER TABLE todos ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW();
+      ALTER TABLE audit_logs ADD COLUMN IF NOT EXISTS target_user_id INT;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS role VARCHAR(20) DEFAULT 'standard_user';
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS status VARCHAR(20) DEFAULT 'active';
     `);
 
-    // Seed standard categories if missing
+    await pool.query(`UPDATE users SET role = 'standard_user' WHERE role = 'user' OR role IS NULL;`);
+
     await pool.query(`
       INSERT INTO categories (name, color_hex, icon_name) VALUES
       ('Health', '#10B981', 'activity'),
@@ -107,6 +123,23 @@ const initDatabase = async () => {
       ('Learning', '#8B5CF6', 'book-open')
       ON CONFLICT (name) DO NOTHING;
     `);
+
+    const { rows: adminRows } = await pool.query("SELECT id FROM users WHERE role = 'admin' LIMIT 1");
+    if (adminRows.length === 0) {
+      const defaultAdminUsername = process.env.ADMIN_USERNAME || 'admin';
+      const defaultAdminPassword = process.env.ADMIN_PASSWORD || 'AdminPass123!';
+      const defaultAdminEmail = process.env.ADMIN_EMAIL || 'admin@habittracker.local';
+      const passwordHash = bcrypt.hashSync(defaultAdminPassword, 10);
+
+      await pool.query(`
+        INSERT INTO users (username, email, password_hash, role, status)
+        VALUES ($1, $2, $3, 'admin', 'active')
+        ON CONFLICT (username) DO UPDATE SET role = 'admin', status = 'active';
+      `, [defaultAdminUsername, defaultAdminEmail, passwordHash]);
+
+      console.log(`[SEED] Default admin user initialized: ${defaultAdminUsername}`);
+    }
+
     console.log('PostgreSQL database initialized successfully.');
   } catch (err) {
     console.error('Database initialization error:', err);

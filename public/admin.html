@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Console | Habit Streak Tracker</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+  <div id="app-navbar"></div>
+
+  <div class="admin-layout">
+    <!-- Left Sidebar -->
+    <aside class="admin-sidebar">
+      <div class="sidebar-header">
+        <span style="font-weight: 700; margin-right: 8px;">HabitTracker</span>
+        <span class="status-badge admin">[ADMIN]</span>
+      </div>
+      <nav class="sidebar-nav">
+        <a href="#overview" class="nav-link active">Overview</a>
+        <a href="#users-section" class="nav-link">Users Management</a>
+        <a href="#habit-inspector-section" class="nav-link">Habit Inspector</a>
+        <a href="#java-bridge-logs" class="nav-link">Java Bridge Logs</a>
+        <a href="#audit-section" class="nav-link">Audit Logs</a>
+        <a href="#backups-section" class="nav-link">Backups</a>
+        <div class="nav-divider"></div>
+        <a href="/dashboard.html" class="nav-link">&larr; Back to Dashboard</a>
+      </nav>
+      <div class="sidebar-footer">
+        v1.1.0-admin &bull; Internal Control
+      </div>
+    </aside>
+
+    <!-- App Container -->
+    <div class="admin-app">
+      <!-- Top Bar -->
+      <header class="admin-topbar">
+        <div class="topbar-title">Admin Console</div>
+        <div class="topbar-actions">
+          <span id="jvm-status-pill" class="status-badge success">[JVM: ONLINE]</span>
+          <span id="admin-user-pill" class="status-badge admin">[ADMIN: LOADING]</span>
+          <button type="button" id="logout-btn" class="btn btn-danger-outline btn-sm">Lock / Logout</button>
+        </div>
+      </header>
+
+      <!-- Main Workspace -->
+      <main class="admin-main">
+        <!-- Overview Header -->
+        <div class="page-header" id="overview">
+          <div>
+            <h1 class="page-title">Administrative Dashboard</h1>
+            <p class="page-subtitle">User lifecycle controls, habit record inspection, and system metrics.</p>
+          </div>
+          <div>
+            <button type="button" id="refresh-all-btn" class="btn btn-secondary btn-sm">Refresh All Data</button>
+          </div>
+        </div>
+
+        <!-- 4 Metric Cards Grid -->
+        <section class="metric-grid" aria-label="Key Metrics">
+          <div class="metric-card active-kpi-filter" id="kpi-card-total-users" data-filter="all-users" title="Click to view all registered users">
+            <div class="metric-card-header">
+              <span class="metric-label">Total Users</span>
+            </div>
+            <div class="metric-value" id="stat-total-users">--</div>
+            <div class="metric-subtext">All registered accounts</div>
+          </div>
+          <div class="metric-card" id="kpi-card-suspended-users" data-filter="suspended-users" title="Click to filter suspended users">
+            <div class="metric-card-header">
+              <span class="metric-label">Suspended Users</span>
+            </div>
+            <div class="metric-value" id="stat-suspended-users">--</div>
+            <div class="metric-subtext is-danger" id="stat-suspended-subtext">Inactive accounts</div>
+          </div>
+          <div class="metric-card" id="kpi-card-admins" data-filter="admin-users" title="Click to filter administrators">
+            <div class="metric-card-header">
+              <span class="metric-label">Administrators</span>
+            </div>
+            <div class="metric-value" id="stat-admins">--</div>
+            <div class="metric-subtext is-success">Privileged roles</div>
+          </div>
+          <div class="metric-card" id="kpi-card-total-habits" data-filter="all-habits" title="Click to switch to global habits view">
+            <div class="metric-card-header">
+              <span class="metric-label">Total Habits</span>
+            </div>
+            <div class="metric-value" id="stat-total-habits">--</div>
+            <div class="metric-subtext">Active persistence items</div>
+          </div>
+        </section>
+
+        <!-- Users Management Section -->
+        <section class="table-container" id="users-section" aria-label="Users Management">
+          <div class="table-header">
+            <h2 class="table-title" id="main-table-title">Registered Accounts & Access Control</h2>
+            <div style="display: flex; gap: 8px; align-items: center;">
+              <input type="text" id="user-filter-input" class="form-input" placeholder="Filter by username/email..." style="width: 240px; padding: 4px 8px; font-size: 0.75rem;">
+              <button type="button" id="refresh-users-btn" class="btn btn-secondary btn-sm">Refresh</button>
+            </div>
+          </div>
+          <div class="table-responsive" id="users-table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Username</th>
+                  <th>Email</th>
+                  <th>Role</th>
+                  <th>Status</th>
+                  <th>Habits</th>
+                  <th>Created At</th>
+                  <th style="text-align: right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="users-table-body">
+                <tr>
+                  <td colspan="8" style="text-align: center; color: var(--text-muted); padding: 24px;">Loading user records...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- All Habits View Wrapper (switched via Total Habits KPI) -->
+          <div class="table-responsive" id="all-habits-table-wrapper" style="display: none;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Habit ID</th>
+                  <th>Owner Username</th>
+                  <th>Habit Name / Title</th>
+                  <th>Category</th>
+                  <th>Frequency & Target</th>
+                  <th>Current Streak</th>
+                  <th>State</th>
+                  <th style="text-align: right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="all-habits-table-body">
+                <tr>
+                  <td colspan="8" style="text-align: center; color: var(--text-muted); padding: 24px;">Loading all habits...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- User Habit Inspector & Profile Editor Section -->
+        <section class="inspector-panel" id="habit-inspector-section" style="display: none;" aria-label="Habit Inspector">
+          <div class="inspector-header">
+            <div class="inspector-user-info">
+              <span class="status-badge admin">[DRILL-DOWN EDITOR]</span>
+              <span style="font-weight: 600; font-size: 0.9375rem;" id="inspector-user-title">User Profile & Habit Inspector</span>
+            </div>
+            <div>
+              <button type="button" id="close-inspector-btn" class="btn btn-secondary btn-sm">Close Inspector</button>
+            </div>
+          </div>
+
+          <!-- User Profile & Password Quick Edit Row -->
+          <div style="background: var(--paper-surface); border-bottom: 1px dashed var(--border-grid); padding: 16px 20px;">
+            <h3 style="font-size: 0.9rem; font-weight: 700; color: var(--text-primary); margin-bottom: 10px;">Edit User Credentials & Access</h3>
+            <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end;">
+              <div style="flex: 1; min-width: 140px;">
+                <label style="display: block; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); margin-bottom: 4px;">Username</label>
+                <input type="text" id="inspector-edit-username" class="form-input" style="font-size: 0.8rem; padding: 6px 8px;">
+              </div>
+              <div style="flex: 1; min-width: 140px;">
+                <label style="display: block; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); margin-bottom: 4px;">New Password (optional)</label>
+                <input type="password" id="inspector-edit-password" class="form-input" placeholder="Leave blank to keep" style="font-size: 0.8rem; padding: 6px 8px;">
+              </div>
+              <div style="width: 130px;">
+                <label style="display: block; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); margin-bottom: 4px;">Role</label>
+                <select id="inspector-edit-role" class="form-input" style="font-size: 0.8rem; padding: 6px 8px;">
+                  <option value="standard_user">standard_user</option>
+                  <option value="admin">admin</option>
+                </select>
+              </div>
+              <div style="width: 120px;">
+                <label style="display: block; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); margin-bottom: 4px;">Status</label>
+                <select id="inspector-edit-status" class="form-input" style="font-size: 0.8rem; padding: 6px 8px;">
+                  <option value="active">active</option>
+                  <option value="suspended">suspended</option>
+                </select>
+              </div>
+              <div>
+                <button type="button" id="save-inspector-user-btn" class="btn btn-primary btn-sm">Save User Profile</button>
+              </div>
+            </div>
+            <div id="inspector-user-msg" style="font-size: 0.75rem; margin-top: 6px; display: none;"></div>
+          </div>
+
+          <div style="padding: 16px 20px 8px;">
+            <h3 style="font-size: 0.9rem; font-weight: 700; color: var(--text-primary); margin-bottom: 4px;">Individual Habits Owned by this User</h3>
+            <p style="font-size: 0.78rem; color: var(--text-muted);">Edit habit titles, frequency, category, or remove them individually.</p>
+          </div>
+
+          <div id="inspector-habits-container" class="inspector-habits-list">
+            <!-- Populated dynamically -->
+          </div>
+        </section>
+
+        <!-- Java Bridge Log Viewer Section -->
+        <section class="log-viewer-container" id="java-bridge-logs" aria-label="Java Bridge Logs">
+          <div class="log-viewer-header">
+            <div class="log-viewer-title">Java Bridge Output (STDOUT / STDERR)</div>
+            <div class="log-viewer-actions">
+              <button type="button" id="clear-logs-btn" class="btn btn-secondary btn-sm" style="background: #334155; color: #f8fafc; border-color: #475569;">Clear</button>
+              <button type="button" id="refresh-logs-btn" class="btn btn-secondary btn-sm" style="background: #334155; color: #f8fafc; border-color: #475569;">Fetch Logs</button>
+            </div>
+          </div>
+          <div class="log-viewer" id="log-output-stream" role="log" aria-live="polite">
+            <div class="log-entry">
+              <span class="log-timestamp">[00:00:00.000]</span>
+              <span class="log-level info">[INFO]</span>
+              <span class="log-message">Java bridge daemon connection established on IPC channel.</span>
+            </div>
+            <div class="log-entry">
+              <span class="log-timestamp">[00:00:00.015]</span>
+              <span class="log-level info">[INFO]</span>
+              <span class="log-message">Strict argument array execution active. Zero shell injection surface.</span>
+            </div>
+            <div class="log-entry">
+              <span class="log-timestamp">[00:00:00.030]</span>
+              <span class="log-level info">[INFO]</span>
+              <span class="log-message">Ready to process RPC validate and evaluate commands.</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Admin Audit Log & Governance Section -->
+        <section class="table-container" id="audit-section" aria-label="Audit Logs & Governance History">
+          <div class="table-header">
+            <div>
+              <h2 class="table-title">System Audit Logs &amp; Governance</h2>
+              <p style="font-size: 0.78rem; color: var(--text-muted); margin-top: 2px;">
+                Immutable administrative activity records tracking user state changes, security edits, and deletions.
+              </p>
+            </div>
+            <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+              <select id="audit-user-select" class="form-input" style="width: 190px; padding: 4px 8px; font-size: 0.75rem;">
+                <option value="">All Users (System-wide)</option>
+              </select>
+              <input type="text" id="audit-user-search" class="form-input" placeholder="Search user in audit..." style="width: 170px; padding: 4px 8px; font-size: 0.75rem;">
+              <button type="button" id="refresh-audit-btn" class="btn btn-secondary btn-sm">Refresh Logs</button>
+            </div>
+          </div>
+
+          <!-- Specific User Audit Summary Card -->
+          <div id="specific-user-audit-card" style="display: none; background: var(--paper-surface); border-bottom: 1px dashed var(--border-grid); padding: 14px 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <span style="font-weight: 700; font-size: 0.875rem;" id="specific-audit-title">User Audit &amp; Properties</span>
+              <button type="button" id="clear-specific-audit-btn" class="btn btn-secondary btn-sm" style="padding: 2px 8px; font-size: 0.75rem;">View All</button>
+            </div>
+            <div id="specific-user-properties" style="font-size: 0.8rem; color: var(--text-secondary); display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px;">
+              <!-- Populated when user is selected -->
+            </div>
+          </div>
+
+          <!-- Audit Table -->
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th style="width: 80px;">Log ID</th>
+                  <th style="width: 130px;">Admin</th>
+                  <th style="width: 150px;">Action</th>
+                  <th>Target / Modified Properties</th>
+                  <th style="width: 170px;">Timestamp</th>
+                </tr>
+              </thead>
+              <tbody id="audit-logs-table-body">
+                <tr>
+                  <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 24px;">Loading audit logs...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Backups Section -->
+        <section class="backup-panel" id="backups-section" aria-label="Database Backups">
+          <h2 class="section-title">Database Snapshot & Recovery</h2>
+          <p style="font-size: 0.8125rem; color: var(--text-muted);">
+            Export complete PostgreSQL table dumps (users, habits, check_ins, streaks) or verify snapshot payloads.
+          </p>
+
+          <div class="backup-grid">
+            <div class="backup-card">
+              <h3>Create System Snapshot</h3>
+              <p>Generates an offline JSON payload containing all active tables with ON DELETE CASCADE schema alignment.</p>
+              <button type="button" id="export-backup-btn" class="btn btn-primary btn-sm">Export Snapshot (JSON)</button>
+              <div id="backup-export-status" class="backup-status-text">Ready for export</div>
+            </div>
+
+            <div class="backup-card">
+              <h3>Restore Verification</h3>
+              <p>Validates an imported snapshot schema without modifying active production records.</p>
+              <div style="display: flex; gap: 8px; align-items: center;">
+                <input type="file" id="restore-file-input" accept=".json" style="font-size: 0.75rem; color: var(--text-muted);">
+                <button type="button" id="verify-restore-btn" class="btn btn-secondary btn-sm">Verify Snapshot</button>
+              </div>
+              <div id="backup-restore-status" class="backup-status-text">No file chosen</div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Reset Password Modal -->
+  <div id="reset-password-modal" class="modal-overlay" style="display: none;">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-title">Reset User Password</div>
+        <button type="button" id="close-modal-x" class="btn btn-secondary btn-sm" style="padding: 2px 6px;">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size: 0.8125rem; color: var(--text-muted); margin-bottom: 12px;">
+          Set a new password for account: <strong id="modal-target-username"></strong> (ID: <span id="modal-target-id"></span>)
+        </p>
+        <div class="form-group">
+          <label for="modal-new-password" class="form-label">New Password</label>
+          <input type="password" id="modal-new-password" class="form-input" placeholder="Minimum 6 characters" required>
+        </div>
+        <div id="modal-error-box" class="alert-banner danger" style="display: none; margin-bottom: 0;"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="cancel-modal-btn" class="btn btn-secondary btn-sm">Cancel</button>
+        <button type="button" id="save-password-btn" class="btn btn-primary btn-sm">Save Password</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Habit Edit Modal -->
+  <div id="edit-habit-modal" class="modal-overlay" style="display: none;">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-title">Edit Habit Definition</div>
+        <button type="button" id="close-habit-modal-x" class="btn btn-secondary btn-sm" style="padding: 2px 6px;">&times;</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="modal-habit-id">
+        <div class="form-group">
+          <label for="modal-habit-title" class="form-label">Habit Name / Title</label>
+          <input type="text" id="modal-habit-title" class="form-input" required>
+        </div>
+        <div class="form-group">
+          <label for="modal-habit-category" class="form-label">Category</label>
+          <input type="text" id="modal-habit-category" class="form-input" placeholder="e.g. Fitness, Study">
+        </div>
+        <div class="form-group">
+          <label for="modal-habit-frequency" class="form-label">Frequency</label>
+          <input type="text" id="modal-habit-frequency" class="form-input" placeholder="daily, weekly">
+        </div>
+        <div class="form-group">
+          <label for="modal-habit-target" class="form-label">Daily Target (Reps / Count)</label>
+          <input type="number" id="modal-habit-target" class="form-input" min="1" value="1">
+        </div>
+        <div id="modal-habit-error-box" class="alert-banner danger" style="display: none; margin-bottom: 0;"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="cancel-habit-modal-btn" class="btn btn-secondary btn-sm">Cancel</button>
+        <button type="button" id="save-habit-btn" class="btn btn-primary btn-sm">Save Habit</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="app-footer"></div>
+
+  <script src="/js/layout.js"></script>
+  <script src="/js/admin.js"></script>
+</body>
+</html>

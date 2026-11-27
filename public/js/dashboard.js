@@ -435,7 +435,11 @@
 
       if (data.success) {
         cachedHabits = data.habits || [];
+        window.cachedHabits = cachedHabits;
         renderHabitsList();
+        if (window.habitNotifications && typeof window.habitNotifications.checkNow === 'function') {
+          window.habitNotifications.checkNow();
+        }
       }
     } catch (err) {
       console.error('Failed to load habits:', err);
@@ -638,6 +642,16 @@
           </div>
           <div class="score-progress-track" title="Habit Strength: ${scorePercentStr}% (${tierLabel})">
             <div class="score-progress-fill ${tierClass}" style="width: ${Math.max(score, 3)}%"></div>
+          </div>
+        </div>
+        <div class="habit-reminder-row" style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0; padding: 6px 10px; background: var(--paper-surface); border: 1px dashed var(--border-grid); border-radius: 4px; font-size: 0.78rem;">
+          <span style="color: var(--text-secondary); font-weight: 500;">
+            Reminder: <strong>${habit.reminder_time ? escapeHtml(habit.reminder_time) : 'No reminder'}</strong>
+          </span>
+          <div style="display: flex; align-items: center; gap: 4px;">
+            <input type="time" class="habit-reminder-input input" id="reminder-input-${habit.id}" data-id="${habit.id}" value="${habit.reminder_time || ''}" style="width: auto; padding: 2px 6px; font-size: 0.75rem; height: 26px;">
+            <button type="button" class="btn btn-secondary btn-sm save-reminder-btn" data-id="${habit.id}" style="padding: 2px 8px; font-size: 0.72rem; height: 26px;">Set</button>
+            ${habit.reminder_time ? `<button type="button" class="btn btn-secondary btn-sm clear-reminder-btn" data-id="${habit.id}" style="padding: 2px 6px; font-size: 0.72rem; height: 26px;" title="Clear reminder">Clear</button>` : ''}
           </div>
         </div>
         ${actionBtnHtml}
@@ -947,6 +961,9 @@
       if (editColorInput) editColorInput.value = habit.color_hex || (habit.category_color_hex || '#6366F1');
     }
 
+    const editReminderInput = document.getElementById('edit-habit-reminder-time');
+    if (editReminderInput) editReminderInput.value = habit.reminder_time || '';
+
     editModal.classList.remove('hidden');
   }
 
@@ -1096,6 +1113,20 @@
       return;
     }
 
+    if (target.classList.contains('save-reminder-btn')) {
+      const id = target.getAttribute('data-id');
+      const input = document.getElementById(`reminder-input-${id}`);
+      const val = input && input.value ? input.value.trim() : null;
+      updateHabitReminder(id, val);
+      return;
+    }
+
+    if (target.classList.contains('clear-reminder-btn')) {
+      const id = target.getAttribute('data-id');
+      updateHabitReminder(id, null);
+      return;
+    }
+
     if (target.classList.contains('edit-btn')) {
       const id = target.getAttribute('data-id');
       const habit = cachedHabits.find(h => String(h.id) === String(id));
@@ -1119,6 +1150,39 @@
     closeEditBtn.addEventListener('click', () => {
       if (editModal) editModal.classList.add('hidden');
     });
+  }
+
+  async function updateHabitReminder(habitId, reminderTime) {
+    const token = localStorage.getItem('token');
+    try {
+      const res = await fetch(`/api/habits/${habitId}/reminder`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ reminder_time: reminderTime })
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        const habit = cachedHabits.find(h => String(h.id) === String(habitId));
+        if (habit) {
+          habit.reminder_time = data.reminder_time || null;
+        }
+        if (window.habitNotifications && typeof window.habitNotifications.resetHabitNotification === 'function') {
+          window.habitNotifications.resetHabitNotification(habitId);
+        }
+        if (window.habitNotifications && typeof window.habitNotifications.checkNow === 'function') {
+          window.habitNotifications.checkNow();
+        }
+        renderHabitsList();
+        showToast(reminderTime ? `Reminder set for ${reminderTime}` : 'Reminder cleared');
+      } else {
+        alert(data.error || 'Failed to update reminder');
+      }
+    } catch (err) {
+      console.error('Failed to update habit reminder:', err);
+    }
   }
 
   // ==========================================================================
@@ -1540,8 +1604,49 @@
     }
   }
 
+  // Check admin role to display or hide the admin panel navigation link
+  async function checkAdminRole() {
+    const adminLink = document.getElementById('admin-nav-link');
+    if (!adminLink) return;
+
+    let userRole = null;
+    try {
+      const cached = JSON.parse(localStorage.getItem('user') || '{}');
+      if (cached && cached.role) userRole = cached.role;
+    } catch (e) {}
+
+    if (!userRole && token) {
+      try {
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        if (payload && payload.role) userRole = payload.role;
+      } catch (e) {}
+    }
+
+    if (!userRole) {
+      try {
+        const res = await fetch('/api/admin/me', {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.success && data.user) {
+            userRole = data.user.role;
+            localStorage.setItem('user', JSON.stringify(data.user));
+          }
+        }
+      } catch (e) {}
+    }
+
+    if (userRole === 'admin') {
+      adminLink.style.display = 'inline-block';
+    } else {
+      adminLink.style.display = 'none';
+    }
+  }
+
   // --- Initial Setup on DOM Ready ---
   async function initDashboard() {
+    await checkAdminRole();
     await loadFeatures();
     await loadCategories();
     await loadStats();
@@ -1636,6 +1741,9 @@
           if (colorEl) colorHex = colorEl.value.trim();
         }
 
+        const reminderTimeEl = document.getElementById('habit-reminder-time');
+        const reminderTime = reminderTimeEl && reminderTimeEl.value ? reminderTimeEl.value.trim() : null;
+
         try {
           const res = await fetch('/api/habits', {
             method: 'POST',
@@ -1652,7 +1760,8 @@
               target_per_day: targetPerDay,
               unit: habitUnit,
               category_id: categoryId,
-              color_hex: colorHex
+              color_hex: colorHex,
+              reminder_time: reminderTime
             })
           });
 
@@ -1677,10 +1786,14 @@
             const colorInputEl = document.getElementById('habit-color');
             if (catSelectEl) catSelectEl.value = '';
             if (colorInputEl) colorInputEl.value = '#6366F1';
+            if (reminderTimeEl) reminderTimeEl.value = '';
 
             await loadHabits();
             await loadStats();
             await loadKpiSummary();
+            if (window.habitNotifications && typeof window.habitNotifications.checkNow === 'function') {
+              window.habitNotifications.checkNow();
+            }
             showToast(`Habit "${title}" created successfully!`);
           } else {
             alert(data.error || 'Failed to create habit');
@@ -1741,6 +1854,9 @@
           if (editColorEl) editColorHex = editColorEl.value.trim();
         }
 
+        const editReminderEl = document.getElementById('edit-habit-reminder-time');
+        const editReminderTime = editReminderEl && editReminderEl.value ? editReminderEl.value.trim() : null;
+
         try {
           const res = await fetch(`/api/habits/${habitId}`, {
             method: 'PUT',
@@ -1757,7 +1873,8 @@
               target_per_day: editTargetPerDay,
               unit: editHabitUnit,
               category_id: editCategoryId,
-              color_hex: editColorHex
+              color_hex: editColorHex,
+              reminder_time: editReminderTime
             })
           });
 
@@ -1767,6 +1884,13 @@
             await loadHabits();
             await loadStats();
             await loadKpiSummary();
+
+            if (window.habitNotifications && typeof window.habitNotifications.resetHabitNotification === 'function') {
+              window.habitNotifications.resetHabitNotification(habitId);
+            }
+            if (window.habitNotifications && typeof window.habitNotifications.checkNow === 'function') {
+              window.habitNotifications.checkNow();
+            }
 
             // Refresh active details view if it matches this habit
             const activeId = detailSection.getAttribute('data-active-id');
@@ -1888,6 +2012,48 @@
     document.querySelectorAll('#open-create-modal, #new-habit-btn, #create-habit-btn, .open-create-modal').forEach(btn => {
       btn.addEventListener('click', openCreateModal);
     });
+
+    // CSV Progress Export handler
+    const exportCsvBtn = document.getElementById('btn-export-csv');
+    if (exportCsvBtn) {
+      exportCsvBtn.addEventListener('click', exportProgressCsv);
+    }
+  }
+
+  function exportProgressCsv() {
+    if (!cachedHabits || cachedHabits.length === 0) {
+      alert('No habit records available to export.');
+      return;
+    }
+
+    const headers = ['Title', 'Category', 'Frequency', 'Current Streak', 'Longest Streak', 'Total Check-Ins'];
+    const rows = cachedHabits.map(h => {
+      const title = h.title || h.name || 'Untitled';
+      const category = h.category_name || h.category || h.tag || 'General';
+      const frequency = h.frequency_label || h.frequency_type || h.frequency || 'Daily';
+      const currentStreak = Number(h.current_streak) || 0;
+      const longestStreak = Number(h.longest_streak) || 0;
+      const totalCheckIns = h.total_check_ins !== undefined ? Number(h.total_check_ins) : (Number(h.current_streak) || 0);
+
+      return [title, category, frequency, currentStreak, longestStreak, totalCheckIns].map(field => {
+        const str = String(field ?? '');
+        if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+          return `"${str.replace(/"/g, '""')}"`;
+        }
+        return str;
+      }).join(',');
+    });
+
+    const csvContent = [headers.join(','), ...rows].join('\r\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.setAttribute('href', url);
+    link.setAttribute('download', 'habit-streak-report.csv');
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   }
 
   if (document.readyState === 'loading') {
@@ -1912,4 +2078,6 @@
   window.openTodoModal = openTodoModal;
   window.closeTodoModal = closeTodoModal;
   window.setViewMode = setViewMode;
+  window.getLoadedHabits = () => cachedHabits;
+  window.updateHabitReminder = updateHabitReminder;
 })();

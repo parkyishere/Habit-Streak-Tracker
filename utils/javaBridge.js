@@ -58,7 +58,7 @@ function compileJavaCore(force = false) {
   }
 
   console.log('[JAVA] Compiling flat Java Core classes...');
-  const compileRes = spawnSync('javac', javaFiles, { encoding: 'utf8' });
+  const compileRes = spawnSync('javac', javaFiles, { encoding: 'utf8', shell: false });
   if (compileRes.status !== 0) {
     console.error('[ERROR] Java Core compilation failed:');
     if (compileRes.stderr) console.error(compileRes.stderr.trim());
@@ -89,12 +89,20 @@ function executeCommand(action, payload = {}, options = {}) {
     const jsonPayload = JSON.stringify(payload);
 
     const child = spawn('java', ['-cp', JAVA_CORE_DIR, MAIN_CLASS, action], {
-      stdio: ['pipe', 'pipe', 'pipe']
+      stdio: ['pipe', 'pipe', 'pipe'],
+      shell: false
     });
 
     let stdoutData = '';
     let stderrData = '';
     let isSettled = false;
+
+    // Handle stdin errors (e.g., EPIPE if process terminates quickly) to prevent uncaught Node crashes
+    child.stdin.on('error', err => {
+      if (err.code !== 'EPIPE') {
+        console.error(`[ERROR] Java process stdin stream error: ${err.message}`);
+      }
+    });
 
     const timer = setTimeout(() => {
       if (!isSettled) {

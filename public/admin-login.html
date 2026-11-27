@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Portal | Habit Ledger</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body class="login-page">
+  <div id="app-navbar"></div>
+
+  <div class="login-card">
+    <div class="login-header">
+      <div style="margin-bottom: 10px;">
+        <span class="status-badge admin">[ADMIN PORTAL]</span>
+      </div>
+      <h1 class="login-title" id="auth-title">Admin Console</h1>
+      <p class="login-subtitle" id="auth-subtitle">Restricted system management and telemetry.</p>
+    </div>
+
+    <!-- Toggle Tabs -->
+    <div class="auth-tabs" role="tablist">
+      <button type="button" id="tab-login" class="auth-tab-btn active" role="tab" aria-selected="true">
+        Admin Sign In
+      </button>
+      <button type="button" id="tab-register" class="auth-tab-btn" role="tab" aria-selected="false">
+        Register Admin
+      </button>
+    </div>
+
+    <!-- Alert / Status Banner -->
+    <div id="status-banner" class="alert-banner danger" style="display: none;"></div>
+
+    <!-- 1. Admin Sign In Form -->
+    <form id="admin-login-form" autocomplete="off">
+      <div class="form-group">
+        <label for="username" class="form-label">Username or Email</label>
+        <input type="text" id="username" name="username" class="form-input" placeholder="admin" required autofocus>
+      </div>
+
+      <div class="form-group">
+        <label for="password" class="form-label">Password</label>
+        <input type="password" id="password" name="password" class="form-input" placeholder="••••••••" required>
+      </div>
+
+      <button type="submit" id="login-submit-btn" class="btn btn-primary" style="width: 100%; margin-top: 6px; padding: 11px;">
+        Authenticate as Admin
+      </button>
+    </form>
+
+    <!-- 2. Admin Registration Form -->
+    <form id="admin-register-form" autocomplete="off" style="display: none;">
+      <div class="form-group">
+        <label for="reg-username" class="form-label">Desired Username</label>
+        <input type="text" id="reg-username" name="reg-username" class="form-input" placeholder="e.g. sysadmin" required>
+      </div>
+
+      <div class="form-group">
+        <label for="reg-password" class="form-label">Password</label>
+        <input type="password" id="reg-password" name="reg-password" class="form-input" placeholder="Minimum 6 characters" required>
+      </div>
+
+      <div class="form-group">
+        <label for="reg-secret" class="form-label">Admin Secret Key</label>
+        <input type="password" id="reg-secret" name="reg-secret" class="form-input" placeholder="Server registration key" required>
+      </div>
+
+      <button type="submit" id="register-submit-btn" class="btn btn-primary" style="width: 100%; margin-top: 6px; padding: 11px;">
+        Create Admin Account
+      </button>
+    </form>
+
+    <!-- Return to user login link -->
+    <div style="margin-top: 24px; text-align: center; border-top: 1px dashed var(--border-grid); padding-top: 16px;">
+      <a href="/login.html" style="font-size: 0.82rem; color: var(--ink-muted); text-decoration: none;">
+        &larr; Back to User Login
+      </a>
+    </div>
+  </div>
+
+  <div id="app-footer"></div>
+
+  <script src="/js/layout.js"></script>
+  <script src="/js/admin-login.js"></script>
+</body>
+</html>

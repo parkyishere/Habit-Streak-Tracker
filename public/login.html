@@ -3,36 +3,265 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Habit Tracker - Login</title>
-  <link rel="stylesheet" href="css/style.css">
+  <title>Habit Streak Tracker - Sign In</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .auth-container {
+      max-width: 440px;
+      margin: 40px auto 60px;
+      padding: 0 16px;
+      width: 100%;
+    }
+
+    .coin-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      padding: 30px 28px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .coin-switcher {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 22px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .coin-toggle-btn {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      padding: 7px 14px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      font-family: inherit;
+    }
+
+    .coin-toggle-btn:hover {
+      background: #dfd3c3;
+      border-color: var(--text-muted);
+    }
+
+    .auth-header {
+      margin-bottom: 22px;
+    }
+
+    .auth-header h2 {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+    }
+
+    .auth-header p {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+    }
+
+    .input-field {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      background: #ffffff;
+      color: var(--text-primary);
+      font-size: 0.92rem;
+      font-family: inherit;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .input-field:focus {
+      outline: none;
+      border-color: var(--accent-primary);
+      box-shadow: 0 0 0 3px rgba(111, 78, 55, 0.12);
+    }
+
+    .submit-btn {
+      width: 100%;
+      padding: 11px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+      margin-top: 8px;
+    }
+
+    .auth-footer-links {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border-subtle);
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    .auth-footer-links a {
+      color: var(--accent-primary);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      font-weight: 500;
+    }
+
+    .alert-banner {
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.84rem;
+      margin-bottom: 18px;
+      display: none;
+      font-weight: 500;
+    }
+
+    .alert-banner.danger {
+      background: #fdf2f2;
+      border: 1px solid #f8b4b4;
+      color: var(--status-danger);
+    }
+
+    .alert-banner.success {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      color: var(--status-success);
+    }
+
+    .admin-badge-label {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: #faebe7;
+      color: #8c3b2b;
+      border: 1px solid #d99a8b;
+      padding: 2px 6px;
+      border-radius: 4px;
+      margin-bottom: 8px;
+    }
+  </style>
 </head>
 <body>
-  <nav class="navbar">
-    <a href="/index.html" class="nav-brand">Habit Tracker</a>
-    <ul class="nav-links">
-      <li><a href="/index.html" class="nav-item">Home</a></li>
-      <li><a href="/about.html" class="nav-item">About</a></li>
-      <li><a href="/login.html" class="nav-item active">Login</a></li>
-      <li><a href="/register.html" class="nav-item">Register</a></li>
-    </ul>
-  </nav>
+  <div id="app-navbar"></div>
 
-  <div class="container">
-    <div class="card auth-card">
-      <h2>Login</h2>
-      <form id="login-form">
-        <input type="email" id="login-email" placeholder="Email" required class="input">
-        <input type="password" id="login-password" placeholder="Password" required class="input">
-        <button type="submit" class="btn primary full-width">Login</button>
-      </form>
-      <p class="auth-switch">Need an account? <a href="/register.html">Register here</a></p>
+  <div class="auth-container">
+    <div class="coin-card" id="login-coin-card">
+      <!-- Prominent Switch at top of card -->
+      <div class="coin-switcher">
+        <button type="button" id="toggle-mode-btn" class="coin-toggle-btn">
+          Switch to Admin Login
+        </button>
+      </div>
+
+      <!-- Alert / Status Banner -->
+      <div id="login-banner" class="alert-banner"></div>
+
+      <!-- ================= SIDE 1: USER LOGIN ================= -->
+      <div id="user-side">
+        <div class="auth-header">
+          <h2>Sign In</h2>
+          <p>Sign in with your email or username to continue tracking.</p>
+        </div>
+
+        <form id="user-login-form" autocomplete="on">
+          <div class="form-group">
+            <label for="user-email">Email or Username</label>
+            <input type="text" id="user-email" class="input-field" placeholder="user@example.com" required autofocus>
+          </div>
+
+          <div class="form-group">
+            <label for="user-password">Password</label>
+            <input type="password" id="user-password" class="input-field" placeholder="••••••••" required>
+          </div>
+
+          <button type="submit" class="site-nav-btn primary submit-btn">Sign In</button>
+        </form>
+
+        <div class="auth-footer-links">
+          Need an account? <a href="/register.html">Register here</a>
+        </div>
+      </div>
+
+      <!-- ================= SIDE 2: ADMIN LOGIN & REGISTRATION ================= -->
+      <div id="admin-side" style="display: none;">
+        <span class="admin-badge-label">ADMINISTRATOR PORTAL</span>
+
+        <!-- 2A. Admin Login Sub-view -->
+        <div id="admin-login-section">
+          <div class="auth-header">
+            <h2>Admin Console</h2>
+            <p>Administrative authentication for system maintenance.</p>
+          </div>
+
+          <form id="admin-login-form" autocomplete="off">
+            <div class="form-group">
+              <label for="admin-username">Admin Username or Email</label>
+              <input type="text" id="admin-username" class="input-field" placeholder="admin" required>
+            </div>
+
+            <div class="form-group">
+              <label for="admin-password">Password</label>
+              <input type="password" id="admin-password" class="input-field" placeholder="••••••••" required>
+            </div>
+
+            <button type="submit" class="site-nav-btn primary submit-btn">Authenticate as Admin</button>
+          </form>
+
+          <div class="auth-footer-links">
+            <a href="#" id="show-admin-register-link">Register New Administrator</a>
+          </div>
+        </div>
+
+        <!-- 2B. Admin Registration Sub-view -->
+        <div id="admin-register-section" style="display: none;">
+          <div class="auth-header">
+            <h2>Register Admin</h2>
+            <p>Requires an authorized server admin secret key.</p>
+          </div>
+
+          <form id="admin-register-form" autocomplete="off">
+            <div class="form-group">
+              <label for="admin-reg-username">Desired Username</label>
+              <input type="text" id="admin-reg-username" class="input-field" placeholder="e.g. sysadmin" required>
+            </div>
+
+            <div class="form-group">
+              <label for="admin-reg-password">Password</label>
+              <input type="password" id="admin-reg-password" class="input-field" placeholder="Minimum 6 characters" required>
+            </div>
+
+            <div class="form-group">
+              <label for="admin-reg-secret">Admin Secret Key</label>
+              <input type="password" id="admin-reg-secret" class="input-field" placeholder="Server registration key" required>
+            </div>
+
+            <button type="submit" class="site-nav-btn primary submit-btn">Create Admin Account</button>
+          </form>
+
+          <div class="auth-footer-links">
+            <a href="#" id="back-to-admin-login-link">&larr; Back to Admin Sign In</a>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
-  <footer class="footer">
-    <p>&copy; 2026 Habit Tracker | College Academic Project</p>
-  </footer>
+  <div id="app-footer"></div>
 
-  <script src="js/auth.js"></script>
+  <script src="/js/layout.js"></script>
+  <script src="/js/login.js"></script>
 </body>
 </html>

@@ -22,6 +22,9 @@ if (loginForm) {
       const data = await res.json();
       if (data.success) {
         localStorage.setItem('token', data.token);
+        if (data.user) {
+          localStorage.setItem('user', JSON.stringify(data.user));
+        }
         window.location.href = '/dashboard.html';
       } else {
         alert(data.error);
@@ -51,6 +54,9 @@ if (registerForm) {
       const data = await res.json();
       if (data.success) {
         localStorage.setItem('token', data.token);
+        if (data.user) {
+          localStorage.setItem('user', JSON.stringify(data.user));
+        }
         window.location.href = '/dashboard.html';
       } else {
         alert(data.error);

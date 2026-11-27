@@ -7,3 +7,5 @@ site.zip
 *.class
 java-core/*.class
 java-core/bin/
+_comment_backup/
+*.log

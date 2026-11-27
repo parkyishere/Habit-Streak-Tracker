@@ -4,7 +4,6 @@ exports.getStats = async (req, res) => {
   try {
     const userId = req.user.id;
 
-    // 1. Overall Completion Summary
     const { rows: overallRows } = await pool.query(`
       SELECT 
         COUNT(DISTINCT h.id) as total_habits,
@@ -17,7 +16,6 @@ exports.getStats = async (req, res) => {
     `, [userId]);
     const overall = overallRows[0];
 
-    // 2. Category Wise Breakdown
     const { rows: categoryStats } = await pool.query(`
       SELECT 
         c.name as category_name,
@@ -29,7 +27,6 @@ exports.getStats = async (req, res) => {
       GROUP BY c.id, c.name, c.color_hex
     `, [userId]);
 
-    // 3. Past 30 Days Check-In Heatmap Data
     const { rows: heatmap } = await pool.query(`
       SELECT ci.check_in_date, COUNT(ci.id) as count
       FROM check_ins ci

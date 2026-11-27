@@ -3,53 +3,126 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Habit Tracker - Home</title>
-  <link rel="stylesheet" href="css/style.css">
+  <title>Habit Streak Tracker | Track Daily Habits & Maintain Streaks</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/index.css">
 </head>
 <body>
-  <nav class="navbar">
-    <a href="/index.html" class="nav-brand">Habit Tracker</a>
-    <ul class="nav-links">
-      <li><a href="/index.html" class="nav-item active">Home</a></li>
-      <li><a href="/dashboard.html" class="nav-item">Dashboard</a></li>
-      <li><a href="/about.html" class="nav-item">About</a></li>
-      <li><a href="/login.html" class="nav-item" id="nav-login">Login</a></li>
-      <li><a href="/register.html" class="nav-item" id="nav-register">Register</a></li>
-      <li><button id="logout-btn" class="btn danger hidden" onclick="logout()">Logout</button></li>
-    </ul>
-  </nav>
+  <div id="app-navbar"></div>
 
-  <div class="container">
-    <div class="hero-card">
-      <h1>Track Habits. Build Consistency. Reach Your Goals.</h1>
-      <p>A simple, team-oriented habit streak tracker featuring real-time activity feeds and analytical progress tracking.</p>
-      <div class="hero-buttons">
-        <a href="/register.html" class="btn primary">Get Started Free</a>
-        <a href="/login.html" class="btn success">Login to Account</a>
-      </div>
+  <!-- 2-Column Hero Section -->
+  <main class="hero-container">
+    <div class="hero-grid">
+      <!-- Left Column: Headline, Copy & CTAs -->
+      <section class="hero-copy" aria-label="Introduction">
+        <h1 class="hero-headline">Track your daily habits and maintain your streaks in one place.</h1>
+        <p class="hero-subheading">
+          A focused daily tracker designed to help you build consistency and reach your goals day after day.
+        </p>
+
+        <div class="hero-cta-row">
+          <a href="/register.html" class="btn primary">Get Started</a>
+          <a href="/login.html" class="btn secondary">Sign In</a>
+        </div>
+      </section>
+
+      <!-- Right Column: Live Interactive Preview Card -->
+      <section class="preview-card" aria-label="Interactive Demonstration">
+        <div class="preview-card-header">
+          <span class="preview-title-badge">WEEKLY PREVIEW</span>
+          <span id="preview-counter" class="preview-counter-pill">COMPLETED: 11 / 21</span>
+        </div>
+
+        <!-- 3-Habit x 7-Day Interactive Sheet -->
+        <div class="graph-sheet" id="interactive-sheet" role="grid" aria-label="Sample Weekly Tracker">
+          <!-- Column Headers -->
+          <div class="sheet-day-header" role="row">
+            <span class="sheet-header-label">Habit</span>
+            <span class="sheet-day-col">Mon</span>
+            <span class="sheet-day-col">Tue</span>
+            <span class="sheet-day-col">Wed</span>
+            <span class="sheet-day-col">Thu</span>
+            <span class="sheet-day-col">Fri</span>
+            <span class="sheet-day-col">Sat</span>
+            <span class="sheet-day-col">Sun</span>
+          </div>
+
+          <!-- Habit Row 1 -->
+          <div class="sheet-row" role="row">
+            <span class="habit-name" title="Read 20 Pages">Read 20 Pages</span>
+            <button type="button" class="grid-cell active" aria-label="Read 20 Pages Monday checked" role="gridcell" aria-pressed="true">X</button>
+            <button type="button" class="grid-cell active" aria-label="Read 20 Pages Tuesday checked" role="gridcell" aria-pressed="true">X</button>
+            <button type="button" class="grid-cell active" aria-label="Read 20 Pages Wednesday checked" role="gridcell" aria-pressed="true">X</button>
+            <button type="button" class="grid-cell active" aria-label="Read 20 Pages Thursday checked" role="gridcell" aria-pressed="true">X</button>
+            <button type="button" class="grid-cell" aria-label="Read 20 Pages Friday unchecked" role="gridcell" aria-pressed="false">X</button>
+            <button type="button" class="grid-cell active" aria-label="Read 20 Pages Saturday checked" role="gridcell" aria-pressed="true">X</button>
+            <button type="button" class="grid-cell" aria-label="Read 20 Pages Sunday unchecked" role="gridcell" aria-pressed="false">X</button>
+          </div>
+
+          <!-- Habit Row 2 -->
+          <div class="sheet-row" role="row">
+            <span class="habit-name" title="Code 1 Hour">Code 1 Hour</span>
+            <button type="button" class="grid-cell active" aria-label="Code 1 Hour Monday checked" role="gridcell" aria-pressed="true">X</button>
+            <button type="button" class="grid-cell active" aria-label="Code 1 Hour Tuesday checked" role="gridcell" aria-pressed="true">X</button>
+            <button type="button" class="grid-cell" aria-label="Code 1 Hour Wednesday unchecked" role="gridcell" aria-pressed="false">X</button>
+            <button type="button" class="grid-cell active" aria-label="Code 1 Hour Thursday checked" role="gridcell" aria-pressed="true">X</button>
+            <button type="button" class="grid-cell active" aria-label="Code 1 Hour Friday checked" role="gridcell" aria-pressed="true">X</button>
+            <button type="button" class="grid-cell" aria-label="Code 1 Hour Saturday unchecked" role="gridcell" aria-pressed="false">X</button>
+            <button type="button" class="grid-cell" aria-label="Code 1 Hour Sunday unchecked" role="gridcell" aria-pressed="false">X</button>
+          </div>
+
+          <!-- Habit Row 3 -->
+          <div class="sheet-row" role="row">
+            <span class="habit-name" title="5K Run">5K Run</span>
+            <button type="button" class="grid-cell" aria-label="5K Run Monday unchecked" role="gridcell" aria-pressed="false">X</button>
+            <button type="button" class="grid-cell active" aria-label="5K Run Tuesday checked" role="gridcell" aria-pressed="true">X</button>
+            <button type="button" class="grid-cell" aria-label="5K Run Wednesday unchecked" role="gridcell" aria-pressed="false">X</button>
+            <button type="button" class="grid-cell active" aria-label="5K Run Thursday checked" role="gridcell" aria-pressed="true">X</button>
+            <button type="button" class="grid-cell" aria-label="5K Run Friday unchecked" role="gridcell" aria-pressed="false">X</button>
+            <button type="button" class="grid-cell active" aria-label="5K Run Saturday checked" role="gridcell" aria-pressed="true">X</button>
+            <button type="button" class="grid-cell" aria-label="5K Run Sunday unchecked" role="gridcell" aria-pressed="false">X</button>
+          </div>
+
+          <div class="sheet-footer-note">
+            <span>Click any square to mark or unmark check-ins</span>
+            <span>Real-time persistence</span>
+          </div>
+        </div>
+      </section>
     </div>
+  </main>
 
-    <div class="features-grid">
-      <div class="feature-card">
-        <h3>Streak Engine</h3>
-        <p>Calculates daily consistency and longest personal streaks automatically.</p>
-      </div>
-      <div class="feature-card">
-        <h3>Real-Time Feed</h3>
-        <p>Powered by Socket.io to broadcast live updates as team members check in.</p>
-      </div>
-      <div class="feature-card">
-        <h3>Progress Analytics</h3>
-        <p>Visual statistics and completion metrics stored securely in SQLite.</p>
-      </div>
-    </div>
-  </div>
+  <!-- Clean Bottom Footer -->
+  <div id="app-footer"></div>
 
-  <footer class="footer">
-    <p>&copy; 2026 Habit Tracker | College Academic Project</p>
-  </footer>
+  <!-- Shared Layout Component -->
+  <script src="/js/layout.js"></script>
 
-  <script src="/socket.io/socket.io.js"></script>
-  <script src="js/common.js"></script>
+  <!-- Vanilla JS Interactive Demo & Session Awareness -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // Interactive Weekly Graph Sheet Counter Logic
+      const sheet = document.getElementById('interactive-sheet');
+      const counterEl = document.getElementById('preview-counter');
+      const cells = sheet.querySelectorAll('.grid-cell');
+      const totalCells = cells.length; // 21
+
+      function updateCounter() {
+        const activeCount = sheet.querySelectorAll('.grid-cell.active').length;
+        counterEl.textContent = `COMPLETED: ${activeCount} / ${totalCells}`;
+      }
+
+      cells.forEach(cell => {
+        cell.addEventListener('click', () => {
+          const isNowActive = cell.classList.toggle('active');
+          cell.setAttribute('aria-pressed', String(isNowActive));
+          updateCounter();
+        });
+      });
+
+      // Initial counter synchronization
+      updateCounter();
+    });
+  </script>
 </body>
 </html>

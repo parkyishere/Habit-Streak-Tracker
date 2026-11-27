@@ -17,23 +17,31 @@ const analyticsRoutes = require('./routes/analyticsRoutes');
 const categoryRoutes = require('./routes/categoryRoutes');
 const kpiRoutes = require('./routes/kpiRoutes');
 const todoRoutes = require('./routes/todoRoutes');
+const adminRoutes = require('./routes/adminRoutes');
 
 // Import Middleware
 const cookieParser = require('cookie-parser');
-const gatekeeper = require('./middleware/gatekeeper');
+const { createRateLimiter, csrfProtection } = require('./middleware/security');
 
 const app = express();
 const server = http.createServer(app);
 
-// Configure CORS for frontend access (runs-on.dev)
+// Configure CORS for frontend access (runs-on.dev and local dev)
 const allowedOrigins = [
   'https://parky.runs-on.dev',
   'http://localhost:3000',
-  'http://localhost:5000'
+  'http://localhost:5000',
+  'http://127.0.0.1:3000',
+  'http://127.0.0.1:5000'
 ];
 
 app.use(cors({
-  origin: true,
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.includes(origin) || origin.endsWith('.runs-on.dev')) {
+      return callback(null, true);
+    }
+    return callback(new Error('Blocked by CORS policy'));
+  },
   credentials: true
 }));
 
@@ -53,8 +61,20 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
-// Outer Network Gatekeeper Barrier (Temporary Site-Wide Access Gate)
-app.use(gatekeeper);
+// Admin Routes (Completely unrestricted - zero rate limiting)
+app.use('/api/admin', adminRoutes);
+
+// Security Layer: Rate Limiting & CSRF Protection for standard client endpoints
+const apiLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 300 });
+const authLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 100,
+  message: 'Too many authentication attempts. Please try again later.'
+});
+
+app.use('/api/auth/', authLimiter);
+app.use('/api/', apiLimiter);
+app.use(csrfProtection(allowedOrigins));
 
 app.use(express.static(path.join(__dirname, 'public')));
 
@@ -72,6 +92,15 @@ app.use('/api/todos', todoRoutes);
 // Feature flags endpoint
 app.get('/api/features', (req, res) => {
   res.json({ success: true, features });
+});
+
+// Admin console page routes
+app.get('/admin/login', (req, res) => {
+  res.redirect('/login.html?mode=admin');
+});
+
+app.get('/admin', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'admin.html'));
 });
 
 // Health check

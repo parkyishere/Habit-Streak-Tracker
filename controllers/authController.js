@@ -44,18 +44,23 @@ exports.register = async (req, res) => {
 };
 
 exports.login = async (req, res) => {
-  const { email, password } = req.body;
+  const { email, username, password } = req.body;
+  const identifier = email || username;
 
-  if (!email || !password) {
-    return res.status(400).json({ success: false, error: 'Email and password are required' });
+  if (!identifier || !password) {
+    return res.status(400).json({ success: false, error: 'Email/Username and password are required' });
   }
 
   try {
-    const { rows } = await pool.query('SELECT * FROM users WHERE email = $1', [email]);
+    const { rows } = await pool.query('SELECT * FROM users WHERE email = $1 OR username = $1', [identifier]);
     const user = rows[0];
 
     if (!user) {
       return res.status(400).json({ success: false, error: 'Invalid email or password' });
+    }
+
+    if (user.status === 'suspended') {
+      return res.status(403).json({ success: false, error: 'Account is suspended. Please contact administrator.' });
     }
 
     const isValid = bcrypt.compareSync(password, user.password_hash);
@@ -64,7 +69,7 @@ exports.login = async (req, res) => {
     }
 
     const token = jwt.sign(
-      { id: user.id, username: user.username },
+      { id: user.id, username: user.username, role: user.role },
       JWT_SECRET,
       { expiresIn: '7d' }
     );
@@ -72,7 +77,7 @@ exports.login = async (req, res) => {
     res.json({
       success: true,
       token,
-      user: { id: user.id, username: user.username, email: user.email }
+      user: { id: user.id, username: user.username, email: user.email, role: user.role, status: user.status }
     });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });

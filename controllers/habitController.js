@@ -65,6 +65,8 @@ exports.getHabits = async (req, res) => {
         today_count: isQuant ? parseInt(habit.today_count || 0, 10) : (habit.is_completed_today ? 1 : 0),
         current_streak: currentStreak,
         longest_streak: longestStreak,
+        total_check_ins: logs.length,
+        reminder_time: habit.reminder_time || null,
         score: Number(score) || 0.0,
         is_due_today: isDue,
         is_completed_today: Boolean(habit.is_completed_today),
@@ -81,7 +83,7 @@ exports.getHabits = async (req, res) => {
 
 // Create Habit with Frequency
 exports.createHabit = async (req, res) => {
-  const { title, description, frequency, frequency_type, frequency_value, target_per_week, target_per_day, unit, category_id, tag, color_hex } = req.body;
+  const { title, description, frequency, frequency_type, frequency_value, target_per_week, target_per_day, unit, category_id, tag, color_hex, reminder_time } = req.body;
   const userId = req.user.id;
 
   if (!title) {
@@ -130,14 +132,19 @@ exports.createHabit = async (req, res) => {
       if (color_hex && /^#[0-9A-Fa-f]{6}$/.test(color_hex)) habitColor = color_hex;
     }
 
+    let reminderTime = null;
+    if (typeof reminder_time === 'string' && reminder_time.trim()) {
+      reminderTime = reminder_time.trim().slice(0, 5);
+    }
+
     const freqValJson = typeof freqVal === 'string' ? freqVal : JSON.stringify(freqVal);
     
     // RETURNING * gives us the new row directly in PostgreSQL
     const { rows: newHabit } = await pool.query(
-      `INSERT INTO habits (user_id, title, description, frequency, frequency_type, frequency_value, target_per_week, target_per_day, unit, category_id, tag, color_hex) 
-       VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9, $10, $11, $12) 
+      `INSERT INTO habits (user_id, title, description, frequency, frequency_type, frequency_value, target_per_week, target_per_day, unit, category_id, tag, color_hex, reminder_time) 
+       VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9, $10, $11, $12, $13) 
        RETURNING *`,
-      [userId, title, description || '', freqType, freqType, freqValJson, targetPerWeek, targetPerDay, habitUnit, catId, habitTag, habitColor]
+      [userId, title, description || '', freqType, freqType, freqValJson, targetPerWeek, targetPerDay, habitUnit, catId, habitTag, habitColor, reminderTime]
     );
     
     const habit = newHabit[0];
@@ -158,6 +165,7 @@ exports.createHabit = async (req, res) => {
     habit.category_name = features.EXPERIMENT_CATEGORIES_TAGS ? categoryName : null;
     habit.tag = features.EXPERIMENT_CATEGORIES_TAGS ? habitTag : '';
     habit.color_hex = features.EXPERIMENT_CATEGORIES_TAGS ? (habitColor || categoryColor || null) : null;
+    habit.reminder_time = reminderTime;
     habit.score = 0.0;
     habit.is_due_today = isHabitDueToday(habit);
     habit.is_completed_today = false;
@@ -186,6 +194,16 @@ exports.updateHabit = async (req, res) => {
   const userId = req.user.id;
 
   try {
+    // IDOR Check: Ensure habit exists and belongs to the authenticated user
+    const { rows: existingHabits } = await pool.query('SELECT * FROM habits WHERE id = $1', [habitId]);
+    if (existingHabits.length === 0) {
+      return res.status(404).json({ success: false, error: 'Habit not found' });
+    }
+    const habitRecord = existingHabits[0];
+    if (habitRecord.user_id !== req.user.id) {
+      return res.status(403).json({ success: false, error: 'Unauthorized: You do not own this habit' });
+    }
+
     const freqType = frequency_type || frequency || 'daily';
     let freqVal = frequency_value !== undefined ? frequency_value : [];
     let targetPerWeek = 7;
@@ -229,6 +247,13 @@ exports.updateHabit = async (req, res) => {
 
     const freqValJson = typeof freqVal === 'string' ? freqVal : JSON.stringify(freqVal);
 
+    let reminderTime = undefined;
+    if (req.body.reminder_time !== undefined) {
+      reminderTime = (typeof req.body.reminder_time === 'string' && req.body.reminder_time.trim())
+        ? req.body.reminder_time.trim().slice(0, 5)
+        : null;
+    }
+
     const result = await pool.query(
       `UPDATE habits 
        SET title = $1, description = $2, frequency = $3, frequency_type = $4, frequency_value = $5::jsonb, target_per_week = $6,
@@ -236,13 +261,16 @@ exports.updateHabit = async (req, res) => {
            unit = COALESCE($8, unit),
            category_id = CASE WHEN $9::boolean THEN $10::int ELSE category_id END,
            tag = COALESCE($11, tag),
-           color_hex = COALESCE($12, color_hex)
-       WHERE id = $13 AND user_id = $14 
+           color_hex = COALESCE($12, color_hex),
+           reminder_time = CASE WHEN $13::boolean THEN $14::varchar(5) ELSE reminder_time END
+       WHERE id = $15 AND user_id = $16 
        RETURNING *`,
       [
         title, description || '', freqType, freqType, freqValJson, targetPerWeek, targetPerDay, habitUnit,
         catId !== undefined, catId !== undefined ? catId : null,
-        habitTag, habitColor, habitId, userId
+        habitTag, habitColor,
+        reminderTime !== undefined, reminderTime !== undefined ? reminderTime : null,
+        habitId, userId
       ]
     );
 
@@ -272,6 +300,7 @@ exports.updateHabit = async (req, res) => {
     updatedHabit.category_name = features.EXPERIMENT_CATEGORIES_TAGS ? categoryName : null;
     updatedHabit.tag = features.EXPERIMENT_CATEGORIES_TAGS ? (updatedHabit.tag || '') : '';
     updatedHabit.color_hex = features.EXPERIMENT_CATEGORIES_TAGS ? (categoryColor || null) : null;
+    updatedHabit.reminder_time = reminderTime !== undefined ? reminderTime : (updatedHabit.reminder_time || null);
     updatedHabit.score = parseFloat(updatedHabit.score) || 0.0;
     updatedHabit.is_due_today = isHabitDueToday(updatedHabit);
     updatedHabit.frequency_label = formatFrequencyLabel(updatedHabit.frequency_type, updatedHabit.frequency_value, updatedHabit);
@@ -288,12 +317,60 @@ exports.updateHabit = async (req, res) => {
   }
 };
 
+// Update Habit Reminder Time
+exports.updateReminder = async (req, res) => {
+  const { habitId } = req.params;
+  const userId = req.user.id;
+  const { reminder_time } = req.body;
+
+  try {
+    const { rows: existingHabits } = await pool.query('SELECT * FROM habits WHERE id = $1', [habitId]);
+    if (existingHabits.length === 0) {
+      return res.status(404).json({ success: false, error: 'Habit not found' });
+    }
+    if (existingHabits[0].user_id !== userId) {
+      return res.status(403).json({ success: false, error: 'Unauthorized: You do not own this habit' });
+    }
+
+    const reminderTime = (typeof reminder_time === 'string' && reminder_time.trim())
+      ? reminder_time.trim().slice(0, 5)
+      : null;
+
+    const { rows: updated } = await pool.query(
+      'UPDATE habits SET reminder_time = $1 WHERE id = $2 AND user_id = $3 RETURNING *',
+      [reminderTime, habitId, userId]
+    );
+
+    res.json({
+      success: true,
+      message: 'Reminder time updated successfully',
+      reminder_time: reminderTime,
+      habit: updated[0]
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+};
+
 // Delete Habit
 exports.deleteHabit = async (req, res) => {
   const { habitId } = req.params;
   const userId = req.user.id;
 
   try {
+    // IDOR Check: Ensure habit exists and belongs to the authenticated user
+    const { rows: existingHabits } = await pool.query('SELECT * FROM habits WHERE id = $1', [habitId]);
+    if (existingHabits.length === 0) {
+      return res.status(404).json({ success: false, error: 'Habit not found' });
+    }
+    const habitRecord = existingHabits[0];
+    if (habitRecord.user_id !== req.user.id) {
+      return res.status(403).json({ success: false, error: 'Unauthorized: You do not own this habit' });
+    }
+
+    // Clean up orphaned check_ins and streaks using parameterized queries
+    await pool.query('DELETE FROM check_ins WHERE habit_id = $1', [habitId]);
+    await pool.query('DELETE FROM streaks WHERE habit_id = $1', [habitId]);
     const result = await pool.query('DELETE FROM habits WHERE id = $1 AND user_id = $2', [habitId, userId]);
 
     if (result.rowCount === 0) {
@@ -319,12 +396,15 @@ exports.getHabitHistory = async (req, res) => {
              c.icon_name as category_icon
       FROM habits h 
       LEFT JOIN categories c ON h.category_id = c.id
-      WHERE h.id = $1 AND h.user_id = $2
-    `, [habitId, userId]);
-    const habit = habitRows[0];
+      WHERE h.id = $1
+    `, [habitId]);
 
-    if (!habit) {
+    if (habitRows.length === 0) {
       return res.status(404).json({ success: false, error: 'Habit not found' });
+    }
+    const habit = habitRows[0];
+    if (habit.user_id !== req.user.id) {
+      return res.status(403).json({ success: false, error: 'Unauthorized: You do not own this habit' });
     }
 
     // Query 'check_ins' table
@@ -382,12 +462,15 @@ exports.toggleCheckIn = async (req, res) => {
   const customCount = req.body && req.body.count !== undefined ? parseInt(req.body.count, 10) : null;
 
   try {
-    const { rows: habitRows } = await pool.query('SELECT * FROM habits WHERE id = $1 AND user_id = $2', [habitId, userId]);
+    const { rows: habitRows } = await pool.query('SELECT * FROM habits WHERE id = $1', [habitId]);
     if (habitRows.length === 0) {
       return res.status(404).json({ success: false, error: 'Habit not found' });
     }
 
     const habit = habitRows[0];
+    if (habit.user_id !== req.user.id) {
+      return res.status(403).json({ success: false, error: 'Unauthorized: You do not own this habit' });
+    }
     const targetDate = normalizeDate(checkInDate);
 
     // Query 'check_ins' table
@@ -540,11 +623,14 @@ exports.evaluateWithJavaCore = async (req, res) => {
   const userId = req.user.id;
 
   try {
-    const { rows } = await pool.query('SELECT * FROM habits WHERE id = $1 AND user_id = $2', [habitId, userId]);
+    const { rows } = await pool.query('SELECT * FROM habits WHERE id = $1', [habitId]);
     if (rows.length === 0) {
       return res.status(404).json({ success: false, error: 'Habit not found' });
     }
     const habit = rows[0];
+    if (habit.user_id !== req.user.id) {
+      return res.status(403).json({ success: false, error: 'Unauthorized: You do not own this habit' });
+    }
 
     const { rows: logs } = await pool.query('SELECT check_in_date FROM check_ins WHERE habit_id = $1 AND status = true', [habitId]);
     const checkInDates = logs.map(l => getLocalDateStr(l.check_in_date));
